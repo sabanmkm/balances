@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Balances</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Balances">
+<meta name="theme-color" content="#F2F3F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1012" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#F2F3F5;--card:#fff;--ink:#17181B;--dim:#63676F;--line:#E3E5E9;--field:#F2F3F5;--plus:#17723A;--minus:#BC2F27}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1012;--card:#1C1D20;--ink:#F3F4F6;--dim:#A0A4AC;--line:#303238;--field:#2A2C31;--plus:#4FD07F;--minus:#FF8177}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px)}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,.seg label:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+.card{background:var(--card);border-radius:22px}
+#friends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0}
+#friends button{padding:14px 6px;min-width:0;text-align:center}
+#friends button+button{border-left:1px solid var(--line)}
+#friends span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fname{font-weight:600}
+.famt{font-size:30px;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.famt.long{font-size:22px;line-height:1.84}.famt.xl{font-size:16px;line-height:2.53}
+.fsay{font-size:13px;color:var(--dim)}
+.plus{color:var(--plus)}.minus{color:var(--minus)}
+.main{display:block;width:100%;min-height:52px;margin-top:12px;border-radius:16px;background:var(--ink);color:var(--card);font-weight:600}
+h2{font-size:20px;margin:28px 4px 8px}
+#history{list-style:none;margin:0;padding:0 16px}
+#history li{display:flex;align-items:center;gap:8px;min-height:64px;padding:8px 0}
+#history li+li{border-top:1px solid var(--line)}
+.what{flex:1;min-width:0;overflow-wrap:anywhere}
+.what small{display:block;color:var(--dim);font-size:14px}
+.amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.del{width:44px;height:44px;margin-right:-14px;color:var(--dim);font-size:22px;line-height:1;flex:none}
+#empty{padding:24px 16px;margin:0;color:var(--dim);text-align:center}
+.foot{display:flex;justify-content:center;gap:8px;margin-top:20px}
+.quiet{min-height:44px;padding:0 16px;color:var(--dim)}
+.note{padding:12px 16px;margin:0 0 12px;font-size:15px}
+dialog{border:0;color:var(--ink);background:var(--card);border-radius:22px;padding:20px;width:calc(100% - 24px);max-width:440px;margin:calc(env(safe-area-inset-top) + 12px) auto auto;max-height:calc(100dvh - 24px - env(safe-area-inset-top));overflow:auto}
+dialog::backdrop{background:#0008}
+dialog h3{margin:0 0 14px;font-size:20px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;border:0;margin:0 0 12px;padding:0}
+.seg label{position:relative;display:block;text-align:center;border-radius:12px;background:var(--field);overflow:hidden}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0}
+.seg span{display:block;padding:11px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg input:checked+span{background:var(--ink);color:var(--card);font-weight:600}
+.f{display:block;margin:0 0 12px;font-size:14px;color:var(--dim)}
+.f input{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;border:0;border-radius:12px;background:var(--field);color:var(--ink);font-size:17px;-webkit-appearance:none;appearance:none;text-align:left}
+.err{color:var(--minus);font-size:15px;margin:0 0 8px;min-height:20px}
+.row{display:flex;gap:8px}.row .main{margin:0}.row .quiet{flex:none}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);max-width:488px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:4px 8px 4px 16px;border-radius:16px;background:var(--ink);color:var(--card)}
+#toast button{min-height:44px;padding:0 12px;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <p class="card note" id="install" hidden>Before you start: tap Share, then “Add to Home Screen”, and open the app from there. Expenses added here in Safari do not carry over.</p>
+  <p class="card note minus" id="nosave" role="alert" hidden>This phone is not letting the app save. Anything you add now will be lost when you close it.</p>
+  <div class="card" id="friends"></div>
+  <button class="main" id="add">Add expense</button>
+  <h2>History</h2>
+  <div class="card"><ul id="history"></ul><p id="empty">No expenses yet</p></div>
+  <div class="foot"><button class="quiet" id="names">Edit names</button><button class="quiet" id="backup">Backup</button><button class="quiet" id="restore">Restore</button></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</main>
+
+<dialog id="addBox" aria-labelledby="addTitle"><form id="addForm" novalidate>
+  <h3 id="addTitle">Add expense</h3>
+  <fieldset class="seg" id="who" aria-label="Friend"></fieldset>
+  <fieldset class="seg" aria-label="Who paid">
+    <label><input type="radio" name="paid" value="me" checked><span>I paid</span></label>
+    <label><input type="radio" name="paid" value="them"><span id="theyPaid">A paid</span></label>
+  </fieldset>
+  <label class="f">Amount<input id="amount" inputmode="decimal" autocomplete="off" placeholder="10"></label>
+  <label class="f">Reason<input id="reason" maxlength="80" autocomplete="off" placeholder="Lunch"></label>
+  <label class="f">Date<input id="date" type="date"></label>
+  <p class="err" id="err" role="alert"></p>
+  <div class="row"><button type="button" class="quiet" data-close>Cancel</button><button class="main">Save</button></div>
+</form></dialog>
+
+<dialog id="friendBox" aria-labelledby="fTitle"><form id="friendForm">
+  <h3 id="fTitle"></h3>
+  <label class="f">Name<input id="fname" maxlength="20" autocomplete="off"></label>
+  <button type="button" class="main" id="settle" style="margin:0 0 12px"></button>
+  <div class="row"><button type="button" class="quiet" data-close>Cancel</button><button class="main">Save name</button></div>
+</form></dialog>
+<dialog id="namesBox" aria-labelledby="nTitle"><form id="namesForm">
+  <h3 id="nTitle">Edit names</h3>
+  <div id="nameFields"></div>
+  <div class="row"><button type="button" class="quiet" data-close>Cancel</button><button class="main">Save</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+
+<script>
+"use strict";
+// Each expense is its own record with a unique id, so an online database can merge them later.
+// cents: positive = the friend owes me, negative = I owe the friend. Deleted records stay, marked.
+const KEY = "balances.v1", $ = id => document.getElementById(id);
+const fresh = () => ({ version: 1, friends: [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }], expenses: [] });
+const validDate = d => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const t = new Date(d + "T00:00:00Z"); return !isNaN(t) && t.toISOString().slice(0, 10) === d; };
+function clean(raw) { // checks data from storage or from a backup file
+  if (!raw || raw.version !== 1 || !Array.isArray(raw.friends) || !Array.isArray(raw.expenses)) throw new Error("bad file");
+  const out = fresh();
+  out.friends.forEach(f => { const r = raw.friends.find(x => x && x.id === f.id); if (r && typeof r.name === "string" && r.name.trim()) f.name = r.name.trim().slice(0, 20); });
+  for (const e of raw.expenses) {
+    if (!e || typeof e.id !== "string" || !out.friends.some(f => f.id === e.friend) || !Number.isSafeInteger(e.cents) || !validDate(e.date)) throw new Error("bad expense");
+    out.expenses.push({ id: e.id, friend: e.friend, cents: e.cents, reason: String(e.reason ?? "").slice(0, 80), date: e.date, createdAt: +e.createdAt || 0, updatedAt: +e.updatedAt || 0, deleted: e.deleted === true });
+  }
+  return out;
+}
+let data = fresh(), damaged = false;
+try { const s = localStorage.getItem(KEY); if (s) { try { data = clean(JSON.parse(s)); } catch { damaged = true; localStorage.setItem(KEY + ".damaged." + Date.now(), s); } } } catch { $("nosave").hidden = false; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); $("nosave").hidden = true; } catch { $("nosave").hidden = false; } render(); }
+
+const num = c => (Math.abs(c) / 100).toLocaleString("en", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const signed = c => (c > 0 ? "+" : c < 0 ? "−" : "") + num(c);
+const tone = c => c > 0 ? "plus" : c < 0 ? "minus" : "";
+const live = () => data.expenses.filter(e => !e.deleted);
+const balance = id => live().reduce((s, e) => e.friend === id ? s + e.cents : s, 0);
+const nameOf = id => data.friends.find(f => f.id === id).name;
+const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); };
+const showDate = d => new Date(d + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const newId = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join("");
+
+function render() {
+  $("friends").replaceChildren(...data.friends.map(f => {
+    const c = balance(f.id), b = el("button"), a = el("span", "famt " + tone(c), signed(c));
+    const len = signed(c).length; if (len > 5) a.classList.add(len > 8 ? "xl" : "long");
+    b.append(el("span", "fname", f.name), a, el("span", "fsay", c > 0 ? "owes you" : c < 0 ? "you owe" : "settled"));
+    b.onclick = () => openFriend(f.id);
+    return b;
+  }));
+  const list = live().sort((x, y) => y.date.localeCompare(x.date) || y.createdAt - x.createdAt);
+  $("empty").hidden = list.length > 0;
+  $("history").replaceChildren(...list.map(e => {
+    const li = el("li"), what = el("div", "what", e.reason || "Expense"), del = el("button", "del", "×");
+    what.append(el("small", "", nameOf(e.friend) + " · " + showDate(e.date)));
+    del.setAttribute("aria-label", "Delete " + (e.reason || "expense"));
+    del.onclick = () => { mark(e.id, true); toast("Deleted", () => mark(e.id, false)); };
+    li.append(what, el("span", "amt " + tone(e.cents), signed(e.cents)), del);
+    return li;
+  }));
+}
+function mark(id, deleted) { const e = data.expenses.find(x => x.id === id); if (e) { e.deleted = deleted; e.updatedAt = Date.now(); save(); } }
+function addEntry(friend, cents, reason, date) { const now = Date.now(), e = { id: newId(), friend, cents, reason, date, createdAt: now, updatedAt: now, deleted: false }; data.expenses.push(e); save(); try { navigator.storage?.persist?.(); } catch {} return e; }
+
+let timer;
+function toast(text, undo) {
+  clearTimeout(timer); const t = $("toast"), b = t.lastElementChild;
+  t.firstElementChild.textContent = text; b.hidden = !undo; b.onclick = () => { t.hidden = true; undo(); };
+  t.hidden = false; timer = setTimeout(() => t.hidden = true, 6000);
+}
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+
+let lastFriend = "a";
+$("addForm").oninput = () => $("err").textContent = "";
+const syncPaid = () => $("theyPaid").textContent = nameOf($("addForm").elements.friend.value) + " paid";
+$("add").onclick = () => {
+  $("addForm").reset(); $("err").textContent = ""; $("date").value = today();
+  $("who").replaceChildren(...data.friends.map(f => { const l = el("label"), i = el("input"); i.type = "radio"; i.name = "friend"; i.value = f.id; i.checked = f.id === lastFriend; i.onchange = syncPaid; l.append(i, el("span", "", f.name)); return l; }));
+  syncPaid(); $("addBox").showModal(); $("amount").focus();
+};
+function toCents(text) { // "10", "10.5", "10,50" and "1,250.75"
+  let s = text.trim().replace(/\s/g, "");
+  if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s)) s = s.replace(/,/g, "");
+  s = s.replace(",", ".");
+  if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(s)) return NaN;
+  return Math.round(parseFloat(s) * 100);
+}
+$("addForm").onsubmit = ev => {
+  ev.preventDefault();
+  const form = ev.target.elements, cents = toCents($("amount").value), date = $("date").value;
+  if (!(cents > 0 && cents <= 1e9)) { $("err").textContent = "Enter an amount, like 10 or 10.50"; $("amount").focus(); return; }
+  if (!validDate(date)) { $("err").textContent = "Choose a date"; return; }
+  lastFriend = form.friend.value;
+  addEntry(lastFriend, form.paid.value === "me" ? cents : -cents, $("reason").value.trim(), date);
+  $("addBox").close();
+};
+
+let openId;
+function openFriend(id) {
+  openId = id; const c = balance(id);
+  $("fTitle").textContent = nameOf(id) + ": " + signed(c); $("fname").value = nameOf(id);
+  $("settle").hidden = c === 0; $("settle").textContent = c > 0 ? "They paid me " + num(c) : "I paid them " + num(c);
+  $("friendBox").showModal();
+}
+$("settle").onclick = () => { const c = balance(openId); $("friendBox").close(); if (!c) return; const e = addEntry(openId, -c, "Settled up", today()); toast("Settled up with " + nameOf(openId), () => mark(e.id, true)); };
+$("friendForm").onsubmit = ev => { ev.preventDefault(); const n = $("fname").value.trim(); if (n) { data.friends.find(f => f.id === openId).name = n; save(); } $("friendBox").close(); };
+
+$("names").onclick = () => {
+  $("nameFields").replaceChildren(...data.friends.map((f, i) => { const l = el("label", "f", "Friend " + (i + 1)), n = el("input"); n.name = f.id; n.value = f.name; n.maxLength = 20; n.autocomplete = "off"; l.append(n); return l; }));
+  $("namesBox").showModal();
+};
+$("namesForm").onsubmit = ev => { ev.preventDefault(); for (const f of data.friends) { const n = ev.target.elements[f.id].value.trim(); if (n) f.name = n; } save(); $("namesBox").close(); };
+
+$("backup").onclick = async () => {
+  const name = "balances-" + today() + ".json", file = new File([JSON.stringify(data, null, 1)], name, { type: "application/json" });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  const a = el("a"), url = URL.createObjectURL(file); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
+$("restore").onclick = () => $("file").click();
+$("file").onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  try {
+    const old = JSON.stringify(data), inc = clean(JSON.parse(await f.text())), byId = new Map(data.expenses.map(e => [e.id, e]));
+    for (const e of inc.expenses) { const mine = byId.get(e.id); if (!mine || e.updatedAt > mine.updatedAt) byId.set(e.id, e); } // merges, never wipes
+    data = { version: 1, friends: inc.friends, expenses: [...byId.values()] }; save();
+    toast("Backup restored", () => { data = JSON.parse(old); save(); });
+  } catch { toast("That file is not a Balances backup"); }
+};
+
+const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+$("install").hidden = installed || !/iPhone|iPad/.test(navigator.userAgent);
+render();
+if (damaged) toast("Saved data could not be read. Use Restore.");
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
