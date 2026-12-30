@@ -1,3 +1,6 @@
-# Balances
+# Balances 2.0
 
-A simple app that keeps track of who owes whom. All data stays on the phone.
+A simple money app: income, expenses, calendar, insights, monthly bills, limits and shared expenses with friends.
+All data stays on the phone.
+
+Icons: Lucide (ISC). Font: DM Sans (OFL).
